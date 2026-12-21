@@ -1,0 +1,9 @@
+{
+  "name": "Gestione Spese Eventi",
+  "short_name": "Gestione Spese Eventi",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2457a6",
+  "lang": "it"
+}
