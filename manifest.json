@@ -1,9 +1,23 @@
 {
-  "name": "Gestione Spese Eventi",
-  "short_name": "Gestione Spese Eventi",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#2457a6",
-  "lang": "it"
+ "name": "Gestione Spese Eventi",
+ "short_name": "Spese",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#2c3e50",
+ "icons": [
+ {
+ "src": "GESTIONE_SPESE_EVENTI.png",
+ "sizes": "192x192",
+ "type": "image/png",
+ "purpose": "any"
+ },
+ {
+ "src": "GESTIONE_SPESE_EVENTI.png",
+ "sizes": "512x512",
+ "type": "image/png",
+ "purpose": "any maskable"
+ }
+ ],
+ "lang": "it"
 }
