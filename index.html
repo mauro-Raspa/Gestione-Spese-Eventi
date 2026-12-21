@@ -1,0 +1,1126 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestione Spese Eventi</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#f1f4f9;color:#263449;font-family:Arial,sans-serif}
+.container{max-width:850px;margin:20px auto;background:white;padding:24px;border-radius:16px;box-shadow:0 4px 20px #0001}
+h1{text-align:center;color:#2457a6}
+h2{font-size:19px;margin-top:24px}
+input,select{width:100%;padding:12px;border:1px solid #d5dce7;border-radius:8px;font-size:15px;background:white;color:#263449}
+button{border:0;padding:12px 15px;border-radius:8px;cursor:pointer;font-size:14px}
+.primary{background:#2457a6;color:white}
+.secondary{background:#e8f0ff;color:#2457a6}
+.danger{background:#ffe9e9;color:#c33}
+.success{background:#18864b;color:white}
+.full{width:100%;margin-top:12px}
+.section{background:#f7f9fc;padding:16px;border-radius:12px;margin-top:20px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:#64748b;margin-bottom:6px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;background:white;border:1px solid #e3e8ef;border-radius:8px;margin-top:8px}
+.item-info{flex:1;min-width:0}
+.item-info small{color:#718096;display:block;margin-top:4px}
+.money{font-weight:bold;white-space:nowrap}
+.credit{color:#18864b}
+.debit{color:#d34b4b}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.stat{background:#edf3ff;padding:16px;border-radius:10px;text-align:center}
+.stat strong{display:block;color:#2457a6;font-size:22px;margin-top:8px}
+.muted{color:#718096;font-size:13px}
+.empty{text-align:center;color:#718096;padding:14px}
+.hidden{display:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.actions button{flex:1}
+.notice{background:#fff8e6;border:1px solid #f1dfaa;padding:12px;border-radius:8px;font-size:13px;color:#725c24;margin-top:12px}
+@media(max-width:550px){
+body{padding:7px}.container{padding:15px}
+.row{grid-template-columns:1fr}
+.item{font-size:14px;padding:10px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>💰 Gestione Spese Eventi</h1>
+<p class="muted" style="text-align:center">
+Organizza gli eventi, registra le spese e dividi automaticamente i costi.
+</p>
+
+<div class="section">
+<h2 style="margin-top:0">📁 I miei eventi</h2>
+<div class="row">
+<select id="eventSelect" onchange="selectEvent(this.value)">
+<option value="">Seleziona un evento</option>
+</select>
+<button class="primary" onclick="newEvent()">+ Nuovo evento</button>
+</div>
+</div>
+
+<div id="eventArea" class="hidden">
+
+<h2>Nome evento</h2>
+<input id="eventName" placeholder="Nome evento">
+
+<div class="field" style="margin-top:12px">
+<label>Data di inizio dell'evento</label>
+<input type="date" id="eventStart">
+</div>
+
+<div class="section">
+<h2 style="margin-top:0">👥 Partecipanti</h2>
+<div class="field">
+<label>Nome partecipante</label>
+<input id="participantName" placeholder="Es. Andrea">
+</div>
+
+<div class="row">
+<div class="field">
+<label>Data di ingresso</label>
+<input type="date" id="participantDate">
+</div>
+<div class="field">
+<label>Come deve contribuire?</label>
+<select id="participantMode">
+<option value="from">Solo dalle spese successive al suo ingresso</option>
+<option value="all">A tutte le spese dell'evento</option>
+</select>
+</div>
+</div>
+
+<button class="secondary full" onclick="addParticipant()">+ Aggiungi partecipante</button>
+<div id="participantList"></div>
+
+<div class="notice">
+Puoi aggiungere partecipanti anche quando l'evento è già iniziato.
+Le loro quote verranno calcolate in base alla modalità scelta.
+</div>
+</div>
+
+<div class="section">
+<h2 style="margin-top:0">🧾 Registra una spesa</h2>
+<div class="field">
+<label>Descrizione della spesa</label>
+<input id="expenseDescription" placeholder="Es. Hotel, cena, benzina">
+</div>
+
+<div class="row">
+<div class="field">
+<label>Importo (€)</label>
+<input id="expenseAmount" type="number" min="0.01" step="0.01" placeholder="0,00">
+</div>
+<div class="field">
+<label>Data della spesa</label>
+<input id="expenseDate" type="date">
+</div>
+</div>
+
+
+<div class="field">
+<label>📸 Foto degli scontrini</label>
+
+<div class="row">
+<button type="button" class="secondary"
+onclick="document.getElementById('receiptCamera').click()">
+📷 Scatta foto
+</button>
+
+<button type="button" class="secondary"
+onclick="document.getElementById('receiptGallery').click()">
+🖼️ Galleria
+</button>
+</div>
+
+<input
+type="file"
+id="receiptCamera"
+accept="image/*"
+capture="environment"
+multiple
+style="display:none"
+onchange="selectReceipts(this)"
+>
+
+<input
+type="file"
+id="receiptGallery"
+accept="image/*"
+multiple
+style="display:none"
+onchange="selectReceipts(this)"
+>
+
+<div id="receiptPreview"></div>
+</div>
+
+
+<div class="field">
+<label>Chi ha pagato?</label>
+<select id="expensePayer">
+<option value="">Seleziona partecipante</option>
+</select>
+</div>
+
+<button class="primary full" onclick="addExpense()">+ Registra spesa</button>
+
+<h2>Elenco spese</h2>
+<div id="expenseList"></div>
+</div>
+
+<div class="section">
+<h2 style="margin-top:0">📊 Riepilogo economico</h2>
+<div class="summary">
+<div class="stat">Spesa totale<strong id="total">0,00 €</strong></div>
+<div class="stat">Numero spese<strong id="expenseCount">0</strong></div>
+</div>
+
+<h2>Saldo partecipanti</h2>
+<p class="muted">Il saldo considera quanto ciascuno ha pagato e quanto deve contribuire alle singole spese.</p>
+<div id="balances"></div>
+
+
+
+<h2>💸 Pagamenti da effettuare</h2>
+<div id="transfers"></div>
+</div>
+
+<div class="section">
+
+<h2 style="margin-top:0">📋 Storico pagamenti</h2>
+<div id="paymentList"></div>
+
+<h2>💳 Registra un pagamento</h2>
+
+<div class="field">
+<label>Chi paga?</label>
+<select id="paymentPayer">
+<option value="">Seleziona chi paga</option>
+</select>
+</div>
+
+<div class="field">
+<label>Chi riceve?</label>
+<select id="paymentReceiver">
+<option value="">Seleziona chi riceve</option>
+</select>
+</div>
+
+<div class="row">
+<div class="field">
+<label>Importo del pagamento (€)</label>
+<input id="paymentAmount" type="number" min="0.01" step="0.01" placeholder="0,00">
+</div>
+
+<div class="field">
+<label>Data del pagamento</label>
+<input id="paymentDate" type="date">
+</div>
+</div>
+
+<button class="success full" onclick="addPayment()">
++ Registra pagamento
+</button>
+
+<div class="notice">
+Puoi registrare anche pagamenti parziali. Il debito residuo verrà aggiornato automaticamente.
+</div>
+
+
+</div>
+
+<div class="actions">
+<button class="success" onclick="saveCurrent()">✓ Salva evento</button>
+<button class="danger" onclick="deleteEvent()">Elimina evento</button>
+</div>
+<p class="muted" id="saveStatus">Salvataggio automatico attivo.</p>
+
+</div>
+</div>
+
+<script>
+const STORAGE_KEY="gestione_spese_eventi_v3";
+
+// ARCHIVIO PERMANENTE DEGLI SCONTRINI
+
+let receiptDB;
+
+function openReceiptDB(){
+
+    return new Promise((resolve, reject) => {
+
+        const request = indexedDB.open("ArchivioScontriniEventi", 1);
+
+        request.onupgradeneeded = function(event){
+
+            const db = event.target.result;
+
+            if(!db.objectStoreNames.contains("receipts")){
+                db.createObjectStore("receipts", {keyPath:"id"});
+            }
+
+        };
+
+        request.onsuccess = function(event){
+            receiptDB = event.target.result;
+            resolve(receiptDB);
+        };
+
+        request.onerror = function(){
+            reject(request.error);
+        };
+
+    });
+
+}
+
+function saveReceipt(id, file){
+
+    return new Promise((resolve, reject) => {
+
+        const transaction = receiptDB.transaction("receipts", "readwrite");
+
+        transaction.objectStore("receipts").put({
+            id: id,
+            image: file
+        });
+
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+
+    });
+
+}
+
+function getReceipt(id){
+
+    return new Promise((resolve, reject) => {
+
+        const transaction = receiptDB.transaction("receipts", "readonly");
+
+        const request = transaction.objectStore("receipts").get(id);
+
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+
+    });
+
+}
+
+function deleteReceipt(id){
+
+    return new Promise((resolve, reject) => {
+
+        const transaction = receiptDB.transaction("receipts", "readwrite");
+
+        transaction.objectStore("receipts").delete(id);
+
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+
+    });
+
+}
+
+let events=[];
+let currentId=null;
+
+function today(){
+const d=new Date();
+return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+}
+
+function formatDate(date){
+if(!date)return "";
+const parts=date.split("-");
+return parts.length===3
+?parts[2]+"/"+parts[1]+"/"+parts[0]
+:date;
+}
+
+function euro(cents){
+return (cents/100).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
+}
+
+function migrate(){
+try{
+const old=localStorage.getItem("gestione_spese_eventi_v2");
+if(!old)return;
+const data=JSON.parse(old);
+if(!Array.isArray(data))return;
+
+const converted=data.map(e=>{
+const dates=(e.expenses||[]).map(x=>x.date).filter(Boolean).sort();
+const start=dates[0]||today();
+return {
+id:e.id||String(Date.now()+Math.random()),
+name:e.name||"Evento",
+startDate:start,
+participants:(e.participants||[]).map(p=>
+typeof p==="string"
+?{name:p,joinedDate:start,mode:"all"}
+:{name:p.name,joinedDate:p.joinedDate||start,mode:p.mode||"all"}
+),
+expenses:(e.expenses||[]).map(x=>({
+id:x.id||String(Math.random()),
+description:x.description||"Spesa",
+amount:Number(x.amount)||0,
+payer:x.payer,
+date:x.date||start
+}))
+};
+});
+localStorage.setItem(STORAGE_KEY,JSON.stringify(converted));
+}catch(err){console.error(err);}
+}
+
+function persist(){
+try{
+localStorage.setItem(STORAGE_KEY,JSON.stringify(events));
+document.getElementById("saveStatus").textContent="✓ Dati salvati sul dispositivo.";
+}catch(err){
+document.getElementById("saveStatus").textContent="Errore nel salvataggio.";
+alert("Impossibile salvare i dati.");
+}
+}
+
+function loadData(){
+migrate();
+try{
+events=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+if(!Array.isArray(events))events=[];
+events.forEach(e=>{
+if(!Array.isArray(e.payments))e.payments=[];
+});
+}catch{events=[];}
+renderEventSelect();
+}
+
+function currentEvent(){return events.find(e=>e.id===currentId);}
+
+function newEvent(){
+const name=prompt("Nome del nuovo evento:");
+if(!name||!name.trim())return;
+const date=today();
+const event={
+id:String(Date.now())+Math.random().toString(36).slice(2),
+name:name.trim(),
+startDate:date,
+participants:[],
+expenses:[],
+payments:[]
+};
+events.push(event);
+currentId=event.id;
+persist();renderEventSelect();renderEvent();
+}
+
+
+function selectEvent(id){
+
+    // Libera le anteprime delle fotografie precedenti
+
+    receiptDisplayUrls.forEach(url => URL.revokeObjectURL(url));
+    receiptDisplayUrls = [];
+
+    currentId = id || null;
+
+    renderEvent();
+
+}
+
+
+function renderEventSelect(){
+const select=document.getElementById("eventSelect");
+select.innerHTML='<option value="">Seleziona un evento</option>';
+events.forEach(e=>{
+const option=document.createElement("option");
+option.value=e.id;option.textContent=e.name;
+select.appendChild(option);
+});
+select.value=currentId||"";
+}
+
+function saveCurrent(){
+const e=currentEvent();
+if(!e)return;
+const name=document.getElementById("eventName").value.trim();
+const start=document.getElementById("eventStart").value;
+if(!name||!start){alert("Inserisci nome e data di inizio.");return;}
+/*
+if(e.expenses.some(x=>x.date<start)||e.participants.some(p=>p.joinedDate<start)){
+alert("La data di inizio non può essere successiva alle date già registrate.");return;
+}
+*/
+e.name=name;e.startDate=start;
+persist();renderEventSelect();renderSummary();
+}
+
+function renderEvent(){
+const e=currentEvent();
+const area=document.getElementById("eventArea");
+if(!e){area.classList.add("hidden");return;}
+area.classList.remove("hidden");
+document.getElementById("eventName").value=e.name;
+document.getElementById("eventStart").value=e.startDate;
+document.getElementById("participantDate").value=today();
+document.getElementById("expenseDate").value=today();
+document.getElementById("paymentDate").value=today();
+renderParticipants();
+renderExpenses();
+renderPayments();
+renderSummary();
+}
+
+function addParticipant(){
+const e=currentEvent();
+const name=document.getElementById("participantName").value.trim();
+const date=document.getElementById("participantDate").value;
+const mode=document.getElementById("participantMode").value;
+if(!e||!name||!date){alert("Inserisci nome e data di ingresso.");return;}
+/*if(date<e.startDate){alert("La data di ingresso non può precedere l'inizio dell'evento.");return;}*/
+if(e.participants.some(p=>p.name.toLowerCase()===name.toLowerCase())){
+alert("Partecipante già presente.");return;
+}
+e.participants.push({name,joinedDate:date,mode});
+document.getElementById("participantName").value="";
+persist();renderEvent();
+}
+
+function removeParticipant(name){
+const e=currentEvent();
+if(e.expenses.some(x=>x.payer===name)){
+alert("Questo partecipante ha pagato delle spese. Elimina o riassegna prima quelle spese.");return;
+}
+if(!confirm("Vuoi rimuovere "+name+"?"))return;
+e.participants=e.participants.filter(p=>p.name!==name);
+persist();renderEvent();
+}
+
+function renderParticipants(){
+const e=currentEvent();
+const list=document.getElementById("participantList");
+const payer=document.getElementById("expensePayer");
+const paymentPayer=document.getElementById("paymentPayer");
+const paymentReceiver=document.getElementById("paymentReceiver");
+
+list.innerHTML="";
+payer.innerHTML='<option value="">Seleziona partecipante</option>';
+paymentPayer.innerHTML='<option value="">Seleziona chi paga</option>';
+paymentReceiver.innerHTML='<option value="">Seleziona chi riceve</option>';
+
+e.participants.forEach(p=>{
+const div=document.createElement("div");div.className="item";
+const info=document.createElement("div");info.className="item-info";
+const name=document.createElement("strong");name.textContent=p.name;
+const detail=document.createElement("small");
+detail.textContent="Ingresso: "+formatDate(p.joinedDate)+" · "+(p.mode==="all"?"Tutte le spese":"Dall'ingresso in poi");
+info.append(name,detail);
+const remove=document.createElement("button");
+remove.className="danger";remove.textContent="✕";
+remove.onclick=()=>removeParticipant(p.name);
+div.append(info,remove);list.appendChild(div);
+
+const option=document.createElement("option");
+option.value=p.name;option.textContent=p.name;
+payer.appendChild(option);
+const payerOption=document.createElement("option");
+payerOption.value=p.name;
+payerOption.textContent=p.name;
+paymentPayer.appendChild(payerOption);
+
+const receiverOption=document.createElement("option");
+receiverOption.value=p.name;
+receiverOption.textContent=p.name;
+paymentReceiver.appendChild(receiverOption);
+});
+if(!e.participants.length)list.innerHTML='<p class="empty">Nessun partecipante inserito.</p>';
+}
+
+
+let selectedReceipts = [];
+
+function selectReceipts(input){
+
+    const files = Array.from(input.files || []);
+
+    files.forEach(file => {
+
+        if(!file.type.startsWith("image/")){
+            alert("Puoi selezionare soltanto immagini.");
+            return;
+        }
+
+        selectedReceipts.push({
+            id: String(Date.now()) + Math.random().toString(36).slice(2),
+            file: file,
+            url: URL.createObjectURL(file)
+        });
+
+    });
+
+    input.value = "";
+
+    renderReceiptPreview();
+}
+
+function renderReceiptPreview(){
+
+    const preview = document.getElementById("receiptPreview");
+
+    preview.innerHTML = "";
+
+    if(!selectedReceipts.length){
+        preview.innerHTML = '<p class="muted">Nessuno scontrino selezionato.</p>';
+        return;
+    }
+
+    selectedReceipts.forEach(receipt => {
+
+        const div = document.createElement("div");
+        div.className = "item";
+
+        const img = document.createElement("img");
+        img.src = receipt.url;
+        img.style.width = "85px";
+        img.style.height = "100px";
+        img.style.objectFit = "contain";
+        img.style.borderRadius = "8px";
+
+        const info = document.createElement("div");
+        info.className = "item-info";
+        info.textContent = receipt.file.name;
+
+        const remove = document.createElement("button");
+        remove.className = "danger";
+        remove.textContent = "✕";
+
+        remove.onclick = () => {
+
+            URL.revokeObjectURL(receipt.url);
+
+            selectedReceipts = selectedReceipts.filter(
+                r => r.id !== receipt.id
+            );
+
+            renderReceiptPreview();
+
+        };
+
+        div.append(img, info, remove);
+
+        preview.appendChild(div);
+
+    });
+
+}
+
+
+
+async function addExpense(){
+
+    const e = currentEvent();
+
+    const description = document.getElementById("expenseDescription").value.trim();
+
+    const amount = Math.round(
+        Number(document.getElementById("expenseAmount").value) * 100
+    );
+
+    const date = document.getElementById("expenseDate").value;
+    const payer = document.getElementById("expensePayer").value;
+
+    if(!description || !Number.isSafeInteger(amount) || amount<=0 || !date || !payer){
+        alert("Controlla descrizione, importo, data e pagante.");
+        return;
+    }
+
+/*
+    if(date < e.startDate){
+        alert("La data della spesa non può precedere l'inizio dell'evento.");
+        return;
+    }
+*/
+
+    if(!e.participants.some(p => p.name === payer)){
+        alert("Il pagante non è più presente tra i partecipanti.");
+        return;
+    }
+	
+	const payingParticipant = e.participants.find(p => p.name === payer);
+
+	if(date < payingParticipant.joinedDate){
+		alert("La data della spesa non può essere precedente alla data di ingresso di chi ha pagato.");
+		return;
+	}
+
+    const eligible = e.participants.filter(
+        p => p.mode === "all" || date >= p.joinedDate
+    );
+
+    if(!eligible.length){
+        alert("Nessun partecipante abilitato a condividere questa spesa.");
+        return;
+    }
+
+    const receiptIds = [];
+    const savedIds = [];
+
+    try {
+
+        // Salva tutte le fotografie nell'archivio
+
+        for(const receipt of selectedReceipts){
+
+            await saveReceipt(receipt.id, receipt.file);
+
+            receiptIds.push(receipt.id);
+            savedIds.push(receipt.id);
+
+        }
+
+        // Registra la spesa con i relativi scontrini
+
+        e.expenses.push({
+            id: String(Date.now()) + Math.random().toString(36).slice(2),
+            description,
+            amount,
+            payer,
+            date,
+            receiptIds
+        });
+
+        // Pulisce le fotografie temporanee
+
+        selectedReceipts.forEach(receipt => {
+            URL.revokeObjectURL(receipt.url);
+        });
+
+        selectedReceipts = [];
+
+        document.getElementById("receiptPreview").innerHTML = "";
+
+        document.getElementById("expenseDescription").value = "";
+        document.getElementById("expenseAmount").value = "";
+
+        persist();
+        renderEvent();
+
+    } catch(error) {
+
+        // Elimina eventuali immagini salvate se la registrazione fallisce
+
+        for(const id of savedIds){
+            try {
+                await deleteReceipt(id);
+            } catch(err) {
+                console.error(err);
+            }
+        }
+
+        console.error("Errore salvataggio scontrini:", error);
+
+        alert("Errore durante il salvataggio della spesa o degli scontrini. Riprova.");
+
+    }
+
+}
+
+
+function addPayment(){
+
+const e=currentEvent();
+
+const payer=document.getElementById("paymentPayer").value;
+const receiver=document.getElementById("paymentReceiver").value;
+
+const amount=Math.round(
+Number(document.getElementById("paymentAmount").value)*100
+);
+
+const date=document.getElementById("paymentDate").value;
+
+if(!payer||!receiver||!date||!Number.isSafeInteger(amount)||amount<=0){
+alert("Controlla pagante, beneficiario, importo e data.");
+return;
+}
+
+if(payer===receiver){
+alert("Chi paga e chi riceve devono essere persone diverse.");
+return;
+}
+
+const balances=calculateBalances(e);
+
+const payerBalance=balances.find(p=>p.name===payer);
+const receiverBalance=balances.find(p=>p.name===receiver);
+
+if(!payerBalance||!receiverBalance){
+alert("Partecipante non valido.");
+return;
+}
+
+if(payerBalance.balance>=0){
+alert("Questo partecipante non ha debiti da saldare.");
+return;
+}
+
+if(receiverBalance.balance<=0){
+alert("Questo partecipante non deve ricevere denaro.");
+return;
+}
+
+const maxAmount=Math.min(
+-payerBalance.balance,
+receiverBalance.balance
+);
+
+if(amount>maxAmount){
+alert("Il pagamento supera il debito residuo. Importo massimo consentito: "+euro(maxAmount));
+return;
+}
+
+if(!Array.isArray(e.payments))e.payments=[];
+
+e.payments.push({
+id:String(Date.now())+Math.random().toString(36).slice(2),
+payer,
+receiver,
+amount,
+date
+});
+
+document.getElementById("paymentAmount").value="";
+
+persist();
+renderEvent();
+
+alert("Pagamento registrato correttamente!");
+}
+
+
+function removePayment(id){
+
+const e=currentEvent();
+
+if(!e)return;
+
+const payment=e.payments.find(p=>p.id===id);
+
+if(!payment)return;
+
+if(!confirm(
+"Vuoi annullare il pagamento di "+
+euro(payment.amount)+
+" effettuato da "+payment.payer+
+" a favore di "+payment.receiver+"?"
+))return;
+
+e.payments=e.payments.filter(p=>p.id!==id);
+
+persist();
+renderEvent();
+
+}
+
+
+
+async function removeExpense(id){
+
+    const e = currentEvent();
+
+    const expense = e.expenses.find(x => x.id === id);
+
+    if(!expense) return;
+
+    if(!confirm("Vuoi eliminare questa spesa e tutti i suoi scontrini?")) return;
+
+    try {
+
+        // Elimina tutte le fotografie associate
+
+        if(Array.isArray(expense.receiptIds)){
+
+            for(const receiptId of expense.receiptIds){
+                await deleteReceipt(receiptId);
+            }
+
+        }
+
+        // Elimina la spesa
+
+        e.expenses = e.expenses.filter(x => x.id !== id);
+
+        persist();
+        renderEvent();
+
+    } catch(error) {
+
+        console.error("Errore eliminazione scontrini:", error);
+
+        alert("Non è stato possibile eliminare tutti gli scontrini. La spesa non è stata eliminata.");
+
+    }
+
+}
+
+
+
+function renderPayments(){
+
+const e=currentEvent();
+const list=document.getElementById("paymentList");
+
+list.innerHTML="";
+
+if(!e.payments||!e.payments.length){
+list.innerHTML='<p class="empty">Nessun pagamento registrato.</p>';
+return;
+}
+
+[...e.payments]
+.sort((a,b)=>b.date.localeCompare(a.date))
+.forEach(p=>{
+
+const div=document.createElement("div");
+div.className="item";
+
+const info=document.createElement("div");
+info.className="item-info";
+
+const title=document.createElement("strong");
+title.textContent=p.payer+" → "+p.receiver;
+
+const detail=document.createElement("small");
+detail.textContent="Pagamento del "+formatDate(p.date);
+
+info.append(title,detail);
+
+const amount=document.createElement("strong");
+amount.className="money credit";
+amount.textContent=euro(p.amount);
+
+const remove=document.createElement("button");
+remove.className="danger";
+remove.textContent="✕";
+remove.title="Annulla pagamento";
+remove.onclick=()=>removePayment(p.id);
+
+div.append(info,amount,remove);
+list.appendChild(div);
+
+});
+
+}
+
+
+
+let receiptDisplayUrls = [];
+
+async function renderExpenses(){
+
+    const e = currentEvent();
+    const list = document.getElementById("expenseList");
+
+    // Libera le immagini visualizzate in precedenza
+    receiptDisplayUrls.forEach(url => URL.revokeObjectURL(url));
+    receiptDisplayUrls = [];
+
+    list.innerHTML = "";
+
+    if(!e.expenses.length){
+        list.innerHTML = '<p class="empty">Nessuna spesa registrata.</p>';
+        return;
+    }
+
+    const expenses = [...e.expenses].sort(
+        (a,b) => b.date.localeCompare(a.date)
+    );
+
+    for(const x of expenses){
+
+        const div = document.createElement("div");
+        div.className = "item";
+
+        const info = document.createElement("div");
+        info.className = "item-info";
+
+        const title = document.createElement("strong");
+        title.textContent = x.description;
+
+        const detail = document.createElement("small");
+        detail.textContent = formatDate(x.date) + " · Pagato da: " + x.payer;
+
+        info.append(title, detail);
+
+        const amount = document.createElement("strong");
+        amount.className = "money";
+        amount.textContent = euro(x.amount);
+
+        const remove = document.createElement("button");
+        remove.className = "danger";
+        remove.textContent = "✕";
+        remove.onclick = () => removeExpense(x.id);
+
+        div.append(info, amount, remove);
+        list.appendChild(div);
+
+        // Recupera gli scontrini associati alla spesa
+
+        if(Array.isArray(x.receiptIds) && x.receiptIds.length){
+
+            const receiptArea = document.createElement("div");
+            receiptArea.style.display = "flex";
+            receiptArea.style.flexWrap = "wrap";
+            receiptArea.style.gap = "10px";
+            receiptArea.style.margin = "8px 0 15px";
+            receiptArea.style.padding = "10px";
+
+            const label = document.createElement("small");
+            label.textContent = "📸 Scontrini allegati:";
+            label.style.width = "100%";
+            label.style.color = "#2457a6";
+
+            receiptArea.appendChild(label);
+
+            for(const id of x.receiptIds){
+
+                try {
+
+                    const receipt = await getReceipt(id);
+
+                    if(!receipt || !receipt.image) continue;
+
+                    const url = URL.createObjectURL(receipt.image);
+                    receiptDisplayUrls.push(url);
+
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.target = "_blank";
+                    link.rel = "noopener";
+                    link.title = "Apri lo scontrino";
+
+                    const img = document.createElement("img");
+                    img.src = url;
+                    img.style.width = "85px";
+                    img.style.height = "110px";
+                    img.style.objectFit = "contain";
+                    img.style.border = "1px solid #d5dce7";
+                    img.style.borderRadius = "8px";
+                    img.style.background = "white";
+
+                    link.appendChild(img);
+                    receiptArea.appendChild(link);
+
+                } catch(error) {
+                    console.error("Errore lettura scontrino:", error);
+                }
+
+            }
+
+            if(receiptArea.children.length > 1){
+                list.appendChild(receiptArea);
+            }
+
+        }
+
+    }
+
+}
+
+
+function calculateBalances(e){
+const balances=e.participants.map(p=>({name:p.name,paid:0,owed:0,balance:0}));
+const map=new Map(balances.map(p=>[p.name,p]));
+for(const expense of e.expenses){
+const payer=map.get(expense.payer);
+if(payer)payer.paid+=expense.amount;
+const eligible=e.participants.filter(p=>p.mode==="all"||expense.date>=p.joinedDate);
+if(!eligible.length)continue;
+const base=Math.floor(expense.amount/eligible.length);
+const remainder=expense.amount%eligible.length;
+eligible.forEach((p,i)=>{
+map.get(p.name).owed+=base+(i<remainder?1:0);
+});
+}
+balances.forEach(p=>p.balance=p.paid-p.owed);
+// Sottrae dai saldi i pagamenti già effettuati
+(e.payments||[]).forEach(payment=>{
+const payer=map.get(payment.payer);
+const receiver=map.get(payment.receiver);
+
+if(payer)payer.balance+=payment.amount;
+if(receiver)receiver.balance-=payment.amount;
+});
+return balances;
+}
+
+function renderSummary(){
+const e=currentEvent();
+const total=e.expenses.reduce((s,x)=>s+x.amount,0);
+const balances=calculateBalances(e);
+document.getElementById("total").textContent=euro(total);
+document.getElementById("expenseCount").textContent=e.expenses.length;
+const list=document.getElementById("balances");
+list.innerHTML="";
+if(!balances.length)list.innerHTML='<p class="empty">Aggiungi i partecipanti.</p>';
+balances.forEach(p=>{
+const div=document.createElement("div");div.className="item";
+const info=document.createElement("div");info.className="item-info";
+const name=document.createElement("strong");name.textContent=p.name;
+const detail=document.createElement("small");
+detail.textContent="Pagato: "+euro(p.paid)+" · Quota spettante: "+euro(p.owed);
+info.append(name,detail);
+const amount=document.createElement("strong");
+amount.className=p.balance>0?"credit":p.balance<0?"debit":"";
+amount.textContent=(p.balance>0?"+":"")+euro(p.balance);
+div.append(info,amount);list.appendChild(div);
+});
+renderTransfers(balances);
+}
+
+function renderTransfers(balances){
+const debtors=balances.filter(p=>p.balance<0).map(p=>({name:p.name,amount:-p.balance}));
+const creditors=balances.filter(p=>p.balance>0).map(p=>({name:p.name,amount:p.balance}));
+const list=document.getElementById("transfers");list.innerHTML="";
+if(!debtors.length&&!creditors.length){
+list.innerHTML='<p class="empty">Tutti in pari! Nessun pagamento necessario.</p>';return;
+}
+let i=0,j=0;
+while(i<debtors.length&&j<creditors.length){
+const amount=Math.min(debtors[i].amount,creditors[j].amount);
+const div=document.createElement("div");div.className="item";
+const text=document.createElement("span");
+text.textContent=debtors[i].name+" deve pagare "+creditors[j].name;
+const value=document.createElement("strong");value.className="credit";value.textContent=euro(amount);
+div.append(text,value);list.appendChild(div);
+debtors[i].amount-=amount;creditors[j].amount-=amount;
+if(!debtors[i].amount)i++;
+if(!creditors[j].amount)j++;
+}
+}
+
+function deleteEvent(){
+if(!currentEvent())return;
+if(!confirm("Eliminare definitivamente l'evento e tutte le spese?"))return;
+events=events.filter(e=>e.id!==currentId);
+currentId=null;persist();renderEventSelect();renderEvent();
+}
+
+
+openReceiptDB()
+.then(() => {
+    loadData();
+})
+.catch(error => {
+    console.error("Errore archivio scontrini:", error);
+    alert("Impossibile aprire l'archivio degli scontrini.");
+});
+
+</script>
+</body>
+</html>
